@@ -3,7 +3,6 @@ package com.example.schoolmanagement.service;
 import com.example.schoolmanagement.domain.Student;
 import com.example.schoolmanagement.dto.CreateStudentRequest;
 import com.example.schoolmanagement.dto.StudentResponse;
-import com.example.schoolmanagement.exception.DuplicateEmailException;
 import com.example.schoolmanagement.exception.StudentNotFoundException;
 import com.example.schoolmanagement.repository.StudentRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,6 +19,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -76,7 +76,6 @@ class StudentServiceTest {
         request.setEmail(" alice@school.edu ");
         request.setGrade(" 9 ");
 
-        when(studentRepository.findByEmailIgnoreCase("alice@school.edu")).thenReturn(Optional.empty());
         when(studentRepository.save(any(Student.class))).thenAnswer(invocation -> {
             Student s = invocation.getArgument(0);
             s.setId(UUID.randomUUID());
@@ -89,24 +88,11 @@ class StudentServiceTest {
         assertThat(result.getLastName()).isEqualTo("Smith");
         assertThat(result.getEmail()).isEqualTo("alice@school.edu");
         assertThat(result.getGrade()).isEqualTo("9");
-        verify(studentRepository).save(any(Student.class));
-    }
-
-    @Test
-    void create_throws_whenEmailAlreadyUsed() {
-        CreateStudentRequest request = new CreateStudentRequest();
-        request.setFirstName("Bob");
-        request.setLastName("Lee");
-        request.setEmail("bob@school.edu");
-        request.setGrade("11");
-
-        when(studentRepository.findByEmailIgnoreCase("bob@school.edu")).thenReturn(Optional.of(new Student()));
-
-        assertThatThrownBy(() -> studentService.create(request))
-                .isInstanceOf(DuplicateEmailException.class)
-                .hasMessageContaining("bob@school.edu");
-
-        verify(studentRepository, never()).save(any());
+        verify(studentRepository).save(argThat(s ->
+                "alice@school.edu".equals(s.getEmail())
+                        && "Alice".equals(s.getFirstName())
+                        && "Smith".equals(s.getLastName())
+                        && "9".equals(s.getGrade())));
     }
 
     @Test
@@ -118,7 +104,6 @@ class StudentServiceTest {
         request.setGrade("11");
 
         when(studentRepository.findById(studentId)).thenReturn(Optional.of(persistedStudent));
-        when(studentRepository.findByEmailIgnoreCase("janet@school.edu")).thenReturn(Optional.empty());
         when(studentRepository.save(persistedStudent)).thenReturn(persistedStudent);
 
         StudentResponse result = studentService.update(studentId, request);
@@ -135,24 +120,6 @@ class StudentServiceTest {
 
         assertThatThrownBy(() -> studentService.update(missing, newRequest()))
                 .isInstanceOf(StudentNotFoundException.class);
-    }
-
-    @Test
-    void update_throws_whenEmailBelongsToAnotherStudent() {
-        UUID otherId = UUID.randomUUID();
-        Student other = new Student();
-        other.setId(otherId);
-
-        CreateStudentRequest request = newRequest();
-        request.setEmail("taken@school.edu");
-
-        when(studentRepository.findById(studentId)).thenReturn(Optional.of(persistedStudent));
-        when(studentRepository.findByEmailIgnoreCase("taken@school.edu")).thenReturn(Optional.of(other));
-
-        assertThatThrownBy(() -> studentService.update(studentId, request))
-                .isInstanceOf(DuplicateEmailException.class);
-
-        verify(studentRepository, never()).save(any());
     }
 
     @Test

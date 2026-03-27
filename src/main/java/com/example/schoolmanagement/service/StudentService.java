@@ -3,13 +3,13 @@ package com.example.schoolmanagement.service;
 import com.example.schoolmanagement.domain.Student;
 import com.example.schoolmanagement.dto.CreateStudentRequest;
 import com.example.schoolmanagement.dto.StudentResponse;
-import com.example.schoolmanagement.exception.DuplicateEmailException;
 import com.example.schoolmanagement.exception.StudentNotFoundException;
 import com.example.schoolmanagement.repository.StudentRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 @Service
@@ -44,14 +44,10 @@ public class StudentService {
 
     @Transactional
     public StudentResponse create(CreateStudentRequest request) {
-        String email = request.getEmail().trim();
-        if (studentRepository.findByEmailIgnoreCase(email).isPresent()) {
-            throw new DuplicateEmailException(email);
-        }
         Student student = new Student();
         student.setFirstName(request.getFirstName().trim());
         student.setLastName(request.getLastName().trim());
-        student.setEmail(email);
+        student.setEmail(normalizeEmail(request.getEmail()));
         student.setGrade(request.getGrade().trim());
         return toResponse(studentRepository.save(student));
     }
@@ -60,15 +56,9 @@ public class StudentService {
     public StudentResponse update(UUID id, CreateStudentRequest request) {
         Student student = studentRepository.findById(id)
                 .orElseThrow(() -> new StudentNotFoundException(id));
-        String email = request.getEmail().trim();
-        studentRepository.findByEmailIgnoreCase(email)
-                .filter(other -> !other.getId().equals(id))
-                .ifPresent(other -> {
-                    throw new DuplicateEmailException(email);
-                });
         student.setFirstName(request.getFirstName().trim());
         student.setLastName(request.getLastName().trim());
-        student.setEmail(email);
+        student.setEmail(normalizeEmail(request.getEmail()));
         student.setGrade(request.getGrade().trim());
         return toResponse(studentRepository.save(student));
     }
@@ -79,6 +69,10 @@ public class StudentService {
             throw new StudentNotFoundException(id);
         }
         studentRepository.deleteById(id);
+    }
+
+    private static String normalizeEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 
     private StudentResponse toResponse(Student student) {
