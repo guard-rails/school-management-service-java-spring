@@ -105,14 +105,14 @@ class StudentServiceTest {
     }
 
     @Test
-    void delete_removes_whenExists() {
+    void shouldDeleteStudentWhenExists() {
         when(studentRepository.existsById(studentId)).thenReturn(true);
         studentService.delete(studentId);
         verify(studentRepository).deleteById(studentId);
     }
 
     @Test
-    void delete_throws_whenMissing() {
+    void shouldThrowStudentNotFoundExceptionWhenDeletingMissingStudent() {
         UUID missing = UUID.randomUUID();
         when(studentRepository.existsById(missing)).thenReturn(false);
         assertThatThrownBy(() -> studentService.delete(missing)).isInstanceOf(StudentNotFoundException.class);
