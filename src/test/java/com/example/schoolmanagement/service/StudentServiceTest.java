@@ -83,7 +83,7 @@ class StudentServiceTest {
     }
 
     @Test
-    void update_modifiesExistingStudent() {
+    void shouldReturnUpdatedStudentWhenValidUpdateRequestProvided() {
         CreateStudentRequest request = new CreateStudentRequest();
         request.setFirstName("Janet");
         request.setLastName("Doe");
@@ -98,7 +98,7 @@ class StudentServiceTest {
     }
 
     @Test
-    void update_throws_whenStudentMissing() {
+    void shouldThrowStudentNotFoundExceptionWhenStudentIsMissing() {
         UUID missing = UUID.randomUUID();
         when(studentRepository.findById(missing)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> studentService.update(missing, newRequest())).isInstanceOf(StudentNotFoundException.class);
