@@ -11,11 +11,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -34,6 +32,7 @@ class StudentServiceTest {
     private StudentService studentService;
 
     private UUID studentId;
+
     private Student persistedStudent;
 
     @BeforeEach
@@ -50,9 +49,7 @@ class StudentServiceTest {
     @Test
     void getById_returnsStudent_whenFound() {
         when(studentRepository.findById(studentId)).thenReturn(Optional.of(persistedStudent));
-
         StudentResponse result = studentService.getById(studentId);
-
         assertThat(result.getId()).isEqualTo(studentId);
         assertThat(result.getEmail()).isEqualTo("jane@school.edu");
         assertThat(result.getGrade()).isEqualTo("10");
@@ -62,10 +59,7 @@ class StudentServiceTest {
     void getById_throws_whenNotFound() {
         UUID missing = UUID.randomUUID();
         when(studentRepository.findById(missing)).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> studentService.getById(missing))
-                .isInstanceOf(StudentNotFoundException.class)
-                .hasMessageContaining(missing.toString());
+        assertThatThrownBy(() -> studentService.getById(missing)).isInstanceOf(StudentNotFoundException.class).hasMessageContaining(missing.toString());
     }
 
     @Test
@@ -75,24 +69,17 @@ class StudentServiceTest {
         request.setLastName(" Smith ");
         request.setEmail(" alice@school.edu ");
         request.setGrade(" 9 ");
-
         when(studentRepository.save(any(Student.class))).thenAnswer(invocation -> {
             Student s = invocation.getArgument(0);
             s.setId(UUID.randomUUID());
             return s;
         });
-
         StudentResponse result = studentService.create(request);
-
         assertThat(result.getFirstName()).isEqualTo("Alice");
         assertThat(result.getLastName()).isEqualTo("Smith");
         assertThat(result.getEmail()).isEqualTo("alice@school.edu");
         assertThat(result.getGrade()).isEqualTo("9");
-        verify(studentRepository).save(argThat(s ->
-                "alice@school.edu".equals(s.getEmail())
-                        && "Alice".equals(s.getFirstName())
-                        && "Smith".equals(s.getLastName())
-                        && "9".equals(s.getGrade())));
+        verify(studentRepository).save(argThat(s -> "alice@school.edu".equals(s.getEmail()) && "Alice".equals(s.getFirstName()) && "Smith".equals(s.getLastName()) && "9".equals(s.getGrade())));
     }
 
     @Test
@@ -102,12 +89,9 @@ class StudentServiceTest {
         request.setLastName("Doe");
         request.setEmail("janet@school.edu");
         request.setGrade("11");
-
         when(studentRepository.findById(studentId)).thenReturn(Optional.of(persistedStudent));
         when(studentRepository.save(persistedStudent)).thenReturn(persistedStudent);
-
         StudentResponse result = studentService.update(studentId, request);
-
         assertThat(result.getFirstName()).isEqualTo("Janet");
         assertThat(result.getEmail()).isEqualTo("janet@school.edu");
         verify(studentRepository).save(persistedStudent);
@@ -117,17 +101,13 @@ class StudentServiceTest {
     void update_throws_whenStudentMissing() {
         UUID missing = UUID.randomUUID();
         when(studentRepository.findById(missing)).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> studentService.update(missing, newRequest()))
-                .isInstanceOf(StudentNotFoundException.class);
+        assertThatThrownBy(() -> studentService.update(missing, newRequest())).isInstanceOf(StudentNotFoundException.class);
     }
 
     @Test
     void delete_removes_whenExists() {
         when(studentRepository.existsById(studentId)).thenReturn(true);
-
         studentService.delete(studentId);
-
         verify(studentRepository).deleteById(studentId);
     }
 
@@ -135,30 +115,22 @@ class StudentServiceTest {
     void delete_throws_whenMissing() {
         UUID missing = UUID.randomUUID();
         when(studentRepository.existsById(missing)).thenReturn(false);
-
-        assertThatThrownBy(() -> studentService.delete(missing))
-                .isInstanceOf(StudentNotFoundException.class);
-
+        assertThatThrownBy(() -> studentService.delete(missing)).isInstanceOf(StudentNotFoundException.class);
         verify(studentRepository, never()).deleteById(any());
     }
 
     @Test
     void listAll_mapsAllStudents() {
         when(studentRepository.findAll()).thenReturn(List.of(persistedStudent));
-
         List<StudentResponse> result = studentService.listAll();
-
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getId()).isEqualTo(studentId);
     }
 
     @Test
-    void listByGrade_delegatesToRepository() {
-        when(studentRepository.findByGradeIgnoreCaseOrderByLastNameAscFirstNameAsc("10"))
-                .thenReturn(List.of(persistedStudent));
-
+    void shouldReturnStudentsWhenValidGradeProvided() {
+        when(studentRepository.findByGradeIgnoreCaseOrderByLastNameAscFirstNameAsc("10")).thenReturn(List.of(persistedStudent));
         List<StudentResponse> result = studentService.listByGrade("10");
-
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getGrade()).isEqualTo("10");
     }
